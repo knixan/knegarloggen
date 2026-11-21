@@ -21,9 +21,10 @@ export default function NyttJobbClient({ customers }: Props) {
   ) {
     startTransition(async () => {
       const result = await createJob(data, bilder);
-      if (result.ok) {
-        toast.success("Jobb sparat!");
-        router.push("/mina-sidor/jobb");
+      if ("id" in result) {
+        // Vidare till jobbets sida – där fylls material, tid och pris på.
+        toast.success("Jobbet är skapat!");
+        router.push(`/mina-sidor/jobb/${result.id}/redigera`);
       } else {
         toast.error(result.error ?? "Kunde inte spara jobb");
       }
@@ -32,8 +33,9 @@ export default function NyttJobbClient({ customers }: Props) {
 
   return (
     <JobForm
+      lage="ny"
       onSubmit={handleSubmit}
-      submitLabel="Spara jobb"
+      submitLabel="Skapa jobb"
       isPending={isPending}
       customers={customers}
     />

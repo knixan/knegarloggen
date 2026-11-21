@@ -378,7 +378,7 @@ export async function createJob(input: JobInput, bilder: UploadedFile[] = []) {
   }
 
   revalidatePath("/mina-sidor", "layout");
-  return { ok: true as const };
+  return { ok: true as const, id: nyttJobb.id };
 }
 
 export async function updateJob(
