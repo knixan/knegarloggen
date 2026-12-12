@@ -1,0 +1,7 @@
+interface:
+  display_name: "Granska mot planen"
+  short_description: "Tvåaxlig granskning med underagenter"
+  default_prompt: "Använd $granska-mot-planen för att granska den aktuella diffen."
+
+policy:
+  allow_implicit_invocation: false

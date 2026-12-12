@@ -1,0 +1,31 @@
+{
+  "description": "Projektregler för Codex: blockera git commit/push och kontrollera ändrade filer.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/blockera-git.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Kontrollerar Git-kommandot"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/hooks/formatera-och-linta.mjs\"",
+            "timeout": 60,
+            "statusMessage": "Formaterar och lintar ändrade filer"
+          }
+        ]
+      }
+    ]
+  }
+}

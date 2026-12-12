@@ -38,17 +38,17 @@ Tre produkter, en kodbas:
 
 ## Arbetsflöde, skills och granskare
 
-Ett kanban-kort som ändrar apparna följer `/arbetsflode`: sex steg med en grind per steg. Säg vilket steg du är på och hoppa inte över en grind.
+Ett kanban-kort som ändrar apparna följer `/arbetsflode`: sex steg med en grind per steg. Säg vilket steg du är på och hoppa inte över en grind. Skills anropas med `/namn` i Claude och `$namn` i Codex.
 
-| Skill                 | När                                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `/arbetsflode`        | I början av varje uppgift som ändrar apparna. Styr stegen nedan.                                                   |
-| `/grill-me`           | Steg 2: frågor tills planen är tydlig. Också för lösa idéer.                                                       |
-| `/granska-i-appen`    | Steg 4: prova i rätt app, skärmbilder, belopp per app.                                                             |
-| `/granska-mot-planen` | Steg 5: **startas bara av användaren**. Kör granskarna `plan-granskare` och `regel-granskare` i `.claude/agents/`. |
-| `/granska-kritiskt`   | Steg 6: belopp, säkerhet, de tre apparna, UI och data.                                                             |
-| `/kanban`             | Visa tavlan, föreslå nästa kort, flytta och skapa kort.                                                            |
-| `/quiz`               | Repetition ur lärloggen (privat, ligger inte i git).                                                               |
+| Skill                 | När                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/arbetsflode`        | I början av varje uppgift som ändrar apparna. Styr stegen nedan.                                                                                                         |
+| `/grill-me`           | Steg 2: frågor tills planen är tydlig. Också för lösa idéer.                                                                                                             |
+| `/granska-i-appen`    | Steg 4: prova i rätt app, skärmbilder, belopp per app.                                                                                                                   |
+| `/granska-mot-planen` | Steg 5: **startas bara av användaren**. Kör `plan-granskare` och `regel-granskare` i `.claude/agents/`, eller `plan_granskare` och `regel_granskare` i `.codex/agents/`. |
+| `/granska-kritiskt`   | Steg 6: belopp, säkerhet, de tre apparna, UI och data.                                                                                                                   |
+| `/kanban`             | Visa tavlan, föreslå nästa kort, flytta och skapa kort.                                                                                                                  |
+| `/quiz`               | Repetition ur lärloggen (privat, ligger inte i git).                                                                                                                     |
 
 Reglerna står här i `AGENTS.md`. Skillsen beskriver hur man jobbar och hänvisar hit: skriv aldrig samma regel på två ställen.
 
@@ -141,7 +141,7 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 - **Avslöja inte svaren.** Vänta på användarens svar, rätta kort (rätt/delvis/fel + det viktigaste i 2–4 meningar). Säger hen "vet inte": ledtråd först.
 - **Logga** varje block i `.claude/larande/logg.md` (privat, gitignore) i samma format som de som redan finns, och uppdatera status när användaren har svarat (`ny` → `rätt`/`delvis`/`fel` + datum). Frågor med `fel` tas upp igen i ett senare block eller i `/quiz`.
 - **Nivå:** användaren kan bygga projekt och förstår helheten, men har skrivit lite kod själv på sistone. Svarar hen lätt rätt – gå djupare (avvägningar, alternativ). Svarar hen fel – enklare och mer konkret.
-- Användaren styr: "hoppa över" hoppar över ett block, "pausa lärandet" stänger av blocken tills hen säger till, "mer om det här" ger en fördjupning. `/quiz` ger 5 repetitionsfrågor ur loggen (`.claude/skills/quiz`, privat).
+- Användaren styr: "hoppa över" hoppar över ett block, "pausa lärandet" stänger av blocken tills hen säger till, "mer om det här" ger en fördjupning. `/quiz` ger 5 repetitionsfrågor ur loggen (`.claude/skills/quiz` för Claude och `.agents/skills/quiz` för Codex, privat).
 
 ## Git
 
