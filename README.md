@@ -88,7 +88,7 @@ knegarloggen/
 │   ├── auth/                    # createAuth för Better Auth
 │   ├── stripe/                  # Stripe-klient
 │   └── config/                  # Delad tsconfig och ESLint
-├── .claude/                     # Hooks för AI-agenter (se AGENTS.md)
+├── .claude/                     # Hooks, skills och granskare för AI-agenter (se AGENTS.md)
 ├── .github/workflows/ci.yml
 ├── AGENTS.md                    # Regler för AI-agenter
 ├── pnpm-workspace.yaml          # Workspaces, versioner (catalog), overrides
@@ -210,6 +210,8 @@ Hooks i [`.claude/`](.claude/settings.json):
 
 - **`blockera-git.mjs`** – stoppar `git commit` och `git push` från agenter (du committar själv)
 - **`formatera-och-linta.mjs`** – formaterar varje fil en agent ändrar med Prettier och kör ESLint, så att felen skickas tillbaka direkt
+
+Skills i [`.claude/skills/`](.claude/skills) styr hur ett kort byggs: `/arbetsflode` går igenom sex steg från plan till kritisk granskning, och använder `/grill-me`, `/granska-i-appen`, `/granska-mot-planen` och `/granska-kritiskt`. `/kanban` visar och uppdaterar tavlan.
 
 Planering sker i [GitHub Project 15](https://github.com/users/knixan/projects/15), med flikar per app.
 

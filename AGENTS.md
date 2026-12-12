@@ -6,6 +6,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 <!-- END:nextjs-agent-rules -->
 
+I det här repot ligger mappen i `packages/app/node_modules/next/dist/docs/` – pnpm installerar inte `next` i roten.
+
 # Regler för AI-agenter i det här repot
 
 Skriv på **svenska**: UI-texter, kommentarer, kanban-kort och commit-meddelanden. Variabel- och funktionsnamn följer koden runt omkring (mest svenska, vissa engelska).
@@ -14,11 +16,11 @@ Skriv på **svenska**: UI-texter, kommentarer, kanban-kort och commit-meddelande
 
 Tre produkter, en kodbas:
 
-| App                 | Målgrupp              | Skatteavdrag |
-| ------------------- | --------------------- | ------------ |
-| `apps/knegarloggen` | Hantverkare           | ROT 30 %     |
-| `apps/hemfixloggen` | Hushållsnära tjänster | RUT 50 %     |
-| `apps/giggerloggen` | Frilansare/konsulter  | inget        |
+| App                 | Målgrupp                                | Skatteavdrag |
+| ------------------- | --------------------------------------- | ------------ |
+| `apps/knegarloggen` | Hantverkare                             | ROT 30 %     |
+| `apps/hemfixloggen` | Tjänster i hemmet (städ, trädgård m.m.) | RUT 50 %     |
+| `apps/giggerloggen` | Frilansare som säljer tjänster          | inget        |
 
 - **`packages/app`** – allt gemensamt: mina sidor, översikt, faktura/PDF, kunder, admin, inloggning, villkor, server actions, auth, Stripe, e-post, uppladdning, Prisma-schema och migreringar.
 - **`packages/app/src/brand.ts`** – det enda stället där apparna skiljer sig i logik: namn, logga, målgrupp, skatteavdrag. Väljs med `NEXT_PUBLIC_APP` i appens `next.config.ts`.
@@ -30,7 +32,25 @@ Tre produkter, en kodbas:
 - Ny funktion → bygg den i `packages/app`. Lägg aldrig app-specifik logik i `apps/`.
 - Ny sida → skapa den i `packages/app/src/routes/...` och lägg en tunn route-fil i **alla tre** apparna (`export { default } from "@knegarloggen/app/routes/..."`).
 - Skillnad mellan apparna → lägg till ett fält i `brand.ts`. Kopiera aldrig kod mellan apparna.
-- UI-komponenter importeras direkt från `@knegarloggen/ui/<komponent>`.
+- UI-komponenter importeras direkt från `@knegarloggen/ui/<komponent>`. De bygger på Radix. En ny komponent läggs i `packages/ui` och i `exports` i dess `package.json`.
+- **Färger:** använd temats tokens (`bg-primary`, `text-muted-foreground`, `bg-surface-success` … i `packages/app/src/theme.css`) i ny kod. Varje app sätter sina egna värden i `globals.css`, så en hårdkodad färg (`green-600`, hex) följer inte appen. Äldre hårdkodade färger tas i designkorten, inte i förbigående.
+- **Mobil först.** Apparna används på bygget och hemma hos kunder: smal skärm, stora tryckytor, ljust och mörkt läge.
+
+## Arbetsflöde, skills och granskare
+
+Ett kanban-kort som ändrar apparna följer `/arbetsflode`: sex steg med en grind per steg. Säg vilket steg du är på och hoppa inte över en grind.
+
+| Skill                 | När                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/arbetsflode`        | I början av varje uppgift som ändrar apparna. Styr stegen nedan.                                                   |
+| `/grill-me`           | Steg 2: frågor tills planen är tydlig. Också för lösa idéer.                                                       |
+| `/granska-i-appen`    | Steg 4: prova i rätt app, skärmbilder, belopp per app.                                                             |
+| `/granska-mot-planen` | Steg 5: **startas bara av användaren**. Kör granskarna `plan-granskare` och `regel-granskare` i `.claude/agents/`. |
+| `/granska-kritiskt`   | Steg 6: belopp, säkerhet, de tre apparna, UI och data.                                                             |
+| `/kanban`             | Visa tavlan, föreslå nästa kort, flytta och skapa kort.                                                            |
+| `/quiz`               | Repetition ur lärloggen (privat, ligger inte i git).                                                               |
+
+Reglerna står här i `AGENTS.md`. Skillsen beskriver hur man jobbar och hänvisar hit: skriv aldrig samma regel på två ställen.
 
 ## Domänregler (påverkar pengar och säkerhet)
 
@@ -41,7 +61,7 @@ Tre produkter, en kodbas:
   2. validera indata med zod på servern (datum med `datumSchema`, övre gränser på tal och listor),
   3. kontrollera ägarskap (`companyId`) för varje id från klienten, även underrader och `customerId`,
   4. validera uppladdade filer med `validateNewUploads(files, userId)` – filen måste vara registrerad i tabellen `Uppladdning` av samma användare (görs i `lib/uploadthing.ts`).
-- **Läsningar** ligger i `lib/jobb-data.ts` (vanlig servermodul, inte `"use server"`) och används från serverkomponenter. En läsning får aldrig skapa eller ändra något.
+- **Läsningar** ligger i `lib/jobb-data.ts` (vanlig servermodul, inte `"use server"`) och används från serverkomponenter. En läsning får aldrig skapa eller ändra något. Behöver klienten läsa mer går det via en tunn action som anropar läsningen (`hamtaFlerJobb`).
 - **Rena regler** som går att testa ligger utan databas: `lib/prenumeration-regel.ts` (provperiod, checkout, Stripe-appfilter) och `lib/validering.ts` (ägarskap för rader, UploadThing-URL).
 - **Prenumeration:** provperioden skapas i better-auths `databaseHooks.user.create.after` (`onUserCreated` → `skapaProvperiod`). Samma regel (`evaluateSubscription`) används i spärren, inställningarna och actions.
 - **Stripe:** apparna delar Stripe-konto. Checkout märker allt med `metadata.app = brand.id`, och webhooken ignorerar andra appars händelser (`tillhorAppen`). En löpande prenumeration får inte starta en ny checkout (`kanStartaCheckout`).
@@ -50,21 +70,31 @@ Tre produkter, en kodbas:
 - **`role`** får aldrig kunna sättas av klienten (`input: false` i `packages/auth`). Roller ändras bara via adminsidan eller `pnpm db:admin`.
 - Personnummer visas bara där det behövs (ROT/RUT, faktura).
 
+### Kända luckor (rätta inte i förbigående)
+
+Följande stämmer inte med reglerna eller lagen i dagens kod. Ny kod ska göra rätt; luckan rättas när uppgiften gäller den. Ta bort raden när den är åtgärdad.
+
+- En skapad faktura sparas inte som låst kopia: ändras jobbet eller kunden ändras fakturan, och fakturadatumet är alltid dagens (#49).
+- ROT/RUT med fast pris räknas på loggad arbetstid, inte på en angiven arbetsdel (#81).
+- Personnummer visas omaskerat, och på fakturan även utan ROT/RUT (#54).
+- ROT/RUT går att slå på för en företagskund, fast avdraget bara gäller privatpersoner (inget kort än).
+- När en admin raderar en användare avslutas inte Stripe-prenumerationen och filerna i UploadThing blir kvar, till skillnad från `deleteAccount` (inget kort än).
+
 ## Dokumentation – gissa inte
 
 Versionerna är nyare än det du lärt dig. Slå upp i dokumentationen innan du använder ett API du är osäker på, och **alltid** när det gäller auth, betalning, databas eller säkerhet. Läs bara den sida som behövs – ladda inte in hela filer.
 
-| Bibliotek   | Version | Dokumentation                                         |
-| ----------- | ------- | ----------------------------------------------------- |
-| Next.js     | 16.2    | `node_modules/next/dist/docs/` (lokalt, rätt version) |
-| better-auth | 1.6     | https://better-auth.com/docs/1.6/llms.txt             |
-| Prisma      | 7       | https://www.prisma.io/llms.txt                        |
-| zod         | 4       | https://zod.dev/llms.txt                              |
-| shadcn/ui   | –       | https://ui.shadcn.com/llms.txt                        |
-| Stripe      | 22      | https://docs.stripe.com/llms.txt                      |
-| Resend      | 6       | https://resend.com/llms.txt                           |
-| react-pdf   | –       | https://react-pdf.org/llms.txt                        |
-| UploadThing | 7       | https://docs.uploadthing.com (ingen llms.txt)         |
+| Bibliotek   | Version | Dokumentation                                                      |
+| ----------- | ------- | ------------------------------------------------------------------ |
+| Next.js     | 16.2    | `packages/app/node_modules/next/dist/docs/` (lokalt, rätt version) |
+| better-auth | 1.6     | https://better-auth.com/docs/1.6/llms.txt                          |
+| Prisma      | 7       | https://www.prisma.io/llms.txt                                     |
+| zod         | 4       | https://zod.dev/llms.txt                                           |
+| shadcn/ui   | –       | https://ui.shadcn.com/llms.txt                                     |
+| Stripe      | 22      | https://docs.stripe.com/llms.txt                                   |
+| Resend      | 6       | https://resend.com/llms.txt                                        |
+| react-pdf   | –       | https://react-pdf.org/llms.txt                                     |
+| UploadThing | 7       | https://docs.uploadthing.com (ingen llms.txt)                      |
 
 ## Kommandon
 
@@ -77,8 +107,8 @@ pnpm test                    # vitest i packages/app
 pnpm build                   # alla tre apparna
 
 # Databas – körs i apps/<app>, använder den appens .env
-pnpm db:migrate              # ny migrering (schema i packages/app/prisma)
-pnpm db:deploy
+pnpm db:migrate              # ny migrering (schema i packages/app/prisma) – skapas EN gång, i en app
+pnpm db:deploy               # kör befintliga migreringar – i de andra två apparna
 pnpm db:studio               # Prisma Studio på localhost:5555 – ändringar sparas direkt
 pnpm db:reset                # raderar ALL data – se Databas nedan
 pnpm db:admin <e-post>       # gör ett konto till admin
@@ -116,7 +146,7 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 ## Git
 
 - **Committa och pusha aldrig.** Användaren committar själv. En hook stoppar `git commit` och `git push`.
-- Avsluta med ett commit-meddelande på svenska: kort rubrik, tom rad, punktlista. Sist: `Co-Authored-By`-raden från systemet.
+- Avsluta med ett commit-meddelande på svenska: kort rubrik, tom rad, punktlista. Gäller det ett kort: `Closes #<nr>` om kortet är klart, annars `Del av #<nr>`. Sist: `Co-Authored-By`-raden från systemet.
 - Jobbet sker direkt på `main`. CI (`.github/workflows/ci.yml`) kör type-check, lint, test och build på varje push.
 
 ## Databas
@@ -148,4 +178,4 @@ gh project item-edit --project-id PVT_kwHODHG13M4BYlIN --id <item-id> \
   --field-id PVTSSF_lAHODHG13M4BYlINzhTp-T0 --single-select-option-id f75ad846
 ```
 
-Att sätta status Done stänger issuen automatiskt.
+Att sätta status Done stänger issuen automatiskt. `/kanban` visar tavlan och hjälper till att flytta och skapa kort.
